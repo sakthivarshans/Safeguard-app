@@ -1,0 +1,13 @@
+*.iml
+.gradle/
+.idea/
+build/
+local.properties
+captures/
+.cxx/
+.externalNativeBuild/
+*.apk
+# Your real pairing PIN for the Pico stays on the Pico and out of git
+pico/pairing.py
+# Your real Pico main.py holds the Wi-Fi password and bot token, keep it out of git
+pico/main.py
