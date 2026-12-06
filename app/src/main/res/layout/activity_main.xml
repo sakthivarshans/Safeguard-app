@@ -54,6 +54,13 @@
             android:textColor="#C62828"
             android:textSize="16sp" />
 
+        <TextView
+            android:id="@+id/tvDiag"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:textSize="13sp" />
+
         <Button
             android:id="@+id/btnStop"
             android:layout_width="match_parent"
@@ -89,6 +96,12 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Test SOS (pretend the Pico button was pressed)" />
+
+        <Button
+            android:id="@+id/btnTestLoc"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Test location only (send my location now)" />
 
         <TextView
             android:layout_width="match_parent"
