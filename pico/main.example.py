@@ -203,24 +203,37 @@ def emergency():
         gc.collect()
     print("Done.")
 # ---------------- MAIN ----------------
-print("Connecting Wi-Fi...")
-ok = wifi_connect()
-print("Wi-Fi:", ok)
-if ok:
-    tg_text("Safety device is ON and ready.")
+# This file is saved on the Pico as main.py, so it starts by itself every time the Pico gets power.
+def run():
+    print("Connecting Wi-Fi...")
+    ok = wifi_connect()
+    print("Wi-Fi:", ok)
+    if ok:
+        tg_text("Safety device is ON and ready.")
 
-n = 0
-while True:
-    if button.value() == 0:
-        time.sleep_ms(50)
+    n = 0
+    while True:
         if button.value() == 0:
-            emergency()
-            while button.value() == 0:
-                time.sleep_ms(20)
-    n += 1
-    if n % 50 == 0:
-        led.toggle()
-    if n % 1500 == 0 and not wlan.isconnected():
-        wifi_connect()
-    sos.poll()
-    time.sleep_ms(20)
+            time.sleep_ms(50)
+            if button.value() == 0:
+                emergency()
+                while button.value() == 0:
+                    time.sleep_ms(20)
+        n += 1
+        if n % 50 == 0:
+            led.toggle()
+        if n % 1500 == 0 and not wlan.isconnected():
+            wifi_connect()
+        sos.poll()
+        time.sleep_ms(20)
+
+try:
+    run()
+except KeyboardInterrupt:
+    raise                      # Stop button in Thonny: stop normally so you can edit the code
+except Exception as e:
+    # Any unexpected error: restart the Pico after 5 s instead of staying dead
+    print("CRASH:", e, "- restarting in 5 s")
+    time.sleep(5)
+    import machine
+    machine.reset()
