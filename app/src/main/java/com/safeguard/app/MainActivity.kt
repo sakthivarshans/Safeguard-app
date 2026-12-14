@@ -5,6 +5,7 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.location.LocationManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -30,6 +31,8 @@ class MainActivity : Activity() {
     private lateinit var tvMode: TextView
     private lateinit var tvLast: TextView
     private lateinit var tvError: TextView
+    private lateinit var tvDiag: TextView
+    @Volatile private var testLocResult = ""
     private lateinit var btnProtection: Button
 
     private val ui = Handler(Looper.getMainLooper())
@@ -46,6 +49,7 @@ class MainActivity : Activity() {
         tvMode = findViewById(R.id.tvMode)
         tvLast = findViewById(R.id.tvLast)
         tvError = findViewById(R.id.tvError)
+        tvDiag = findViewById(R.id.tvDiag)
         btnProtection = findViewById(R.id.btnProtection)
 
         findViewById<Button>(R.id.btnStop).setOnClickListener {
@@ -58,6 +62,7 @@ class MainActivity : Activity() {
             startActivity(Intent(this, SettingsActivity::class.java))
         }
         findViewById<Button>(R.id.btnBattery).setOnClickListener { showBatteryHelp() }
+        findViewById<Button>(R.id.btnTestLoc).setOnClickListener { testLocation() }
         findViewById<Button>(R.id.btnTest).setOnClickListener {
             if (!AppState.serviceRunning) {
                 Toast.makeText(this, "Press START PROTECTION first", Toast.LENGTH_LONG).show()
@@ -118,6 +123,59 @@ class MainActivity : Activity() {
         }
 
         tvError.text = if (AppState.lastError.isBlank()) "Errors: none" else "Error: " + AppState.lastError
+        tvDiag.text = diagnostics() + (if (testLocResult.isBlank()) "" else "\n" + testLocResult)
+    }
+
+    /** Shows exactly what the phone allows, so location problems are easy to see. */
+    private fun diagnostics(): String {
+        val fine = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        val coarse = checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        val bg = checkSelfPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION) == PackageManager.PERMISSION_GRANTED
+        val lm = getSystemService(LOCATION_SERVICE) as LocationManager
+        val gpsOn = try { lm.isProviderEnabled(LocationManager.GPS_PROVIDER) } catch (e: Exception) { false }
+        val netOn = try { lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER) } catch (e: Exception) { false }
+        val perm = when {
+            fine -> "precise \u2705"
+            coarse -> "APPROXIMATE only \u26A0 (App info > Permissions > Location > turn Precise ON)"
+            else -> "NOT granted \u274C"
+        }
+        return "Location permission: " + perm + ", all the time: " + (if (bg) "yes \u2705" else "no \u26A0") +
+            "\nPhone location: GPS " + (if (gpsOn) "on" else "OFF \u26A0") +
+            ", network " + (if (netOn) "on" else "OFF \u26A0")
+    }
+
+    /** Gets one location and sends it to Telegram, without any SOS. For testing only. */
+    private fun testLocation() {
+        if (!prefs.isTelegramConfigured()) {
+            Toast.makeText(this, "Enter the bot token and chat ID in Settings first", Toast.LENGTH_LONG).show()
+            return
+        }
+        val fineOrCoarse = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+            checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        if (!fineOrCoarse) {
+            requestPermissions(
+                arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION),
+                REQ_MAIN
+            )
+            return
+        }
+        testLocResult = "Test: getting your location (up to 40 s)..."
+        val token = prefs.botToken
+        val chat = prefs.chatId
+        LocationHelper(this).getFix { fix, err ->
+            if (fix == null) {
+                testLocResult = "Test: \u274C no location. " + err
+                return@getFix
+            }
+            val acc = if (fix.accuracy > 0) " \u00B1" + fix.accuracy.toInt() + " m" else ""
+            val old = if (fix.ageMs > 120_000L) ", OLD position (" + (fix.ageMs / 60_000L) + " min)" else ""
+            testLocResult = "Test: got a fix (" + fix.source + acc + old + "), sending to Telegram..."
+            Thread {
+                val r = Telegram.sendLocation(token, chat, fix.lat, fix.lon, fix.accuracy)
+                testLocResult = if (r.ok) "Test: \u2705 location sent to Telegram (" + fix.source + acc + old + ")"
+                else "Test: \u274C got a fix but Telegram said: " + r.error
+            }.start()
+        }
     }
 
     private fun sendToService(action: String) {

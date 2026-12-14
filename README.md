@@ -78,7 +78,7 @@ Menu names differ slightly between Funtouch versions.
 |---|---|---|
 | Build is red on GitHub | Typo or version problem | Send the last 40 log lines to Claude |
 | App cannot find the Pico in Scan | The Pico is not running the Bluetooth code (old `main.py`), or still connected to nRF Connect | Thonny must print `advertising as SafeGuard-Pico`. Disconnect nRF Connect, reset the Pico, scan again. Also check phone Bluetooth ON, Location switch ON, "Nearby devices" allowed |
-| No location arrives after Test SOS | Location switch off, only "while using" permission, or no GPS indoors | Read the red Error line on the main screen. Turn Location ON, allow "Precise" + "Allow all the time", try near a window. Network location is used after 12 s if GPS has no fix |
+| No location arrives after Test SOS (first press **Test location only** and read the grey diagnostics lines under the red error line) | Location switch off, only "while using" permission, or no GPS indoors | Read the red Error line on the main screen. Turn Location ON, allow "Precise" + "Allow all the time", try near a window. Network location is used after 12 s if GPS has no fix |
 | "Pico: NOT connected" | Out of range (about 10 m), Bluetooth off, or the Pico is busy | Move closer, turn Bluetooth on, wait up to a minute |
 | "wrong signature (is the PIN the same?)" | PIN differs between `pairing.py` and the app | Make both the same, press Save, reset the Pico |
 | "Bad bot token" | Token typed wrongly or revoked | Copy it again from BotFather |
