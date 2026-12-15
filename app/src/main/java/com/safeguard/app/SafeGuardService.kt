@@ -150,7 +150,11 @@ class SafeGuardService : Service() {
         AppState.lastEvent = "Pico event " + type + " at " + timeFmt.format(Date())
         when (type) {
             Protocol.EV_SOS -> {
-                if (AppState.mode == AppState.Mode.IDLE) startCountdown(seq)
+                when (AppState.mode) {
+                    AppState.Mode.IDLE -> startCountdown(seq)
+                    AppState.Mode.TRACKING -> requestUpdate() // pressed again: send a fresh location now
+                    else -> {}
+                }
             }
             Protocol.EV_STOP -> {
                 if (AppState.mode != AppState.Mode.IDLE) onStopPressed()
@@ -187,7 +191,7 @@ class SafeGuardService : Service() {
     private fun cancelCountdown() {
         handler.removeCallbacks(countdownTick)
         AppState.mode = AppState.Mode.IDLE
-        AppState.lastEvent = "SOS cancelled before anything was sent"
+        AppState.lastEvent = "SOS cancelled, no location was sent"
         releaseWake()
         if (lastSosSeq >= 0) ble.sendCancel(lastSosSeq)
         lastSosSeq = -1
@@ -219,7 +223,7 @@ class SafeGuardService : Service() {
         refreshNotification()
 
         val text = "\uD83D\uDEA8 SOS! The emergency button was pressed at " + timeFmt.format(Date(now)) + ".\n" +
-            "A photo and audio from the device may follow.\n" +
+            "The device sends its photo and audio before this message.\n" +
             "Live location every " + intervalMin + " min for up to " + durationMin + " min.\n" +
             "(Sent by the SafeGuard app)"
         executor.execute { retry(8, 10_000L) { Telegram.sendMessage(token, chat, text) } }
